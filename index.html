@@ -43,14 +43,14 @@ button { padding: 10px 15px; font-size: 1rem; font-weight: bold; border: none; b
 
 #msg { margin-top: 15px; display: block; font-weight: bold; }
 
-/* Scrollable Traditional Tables */
+/* Tables */
 .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 5px; }
-table { width: 100%; min-width: 700px; border-collapse: collapse; }
+table { width: 100%; border-collapse: collapse; }
 th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); white-space: nowrap; }
 th { background: #e2e8f0; color: #334155; font-weight: bold; position: sticky; top: 0; }
-td input { padding: 6px; width: 100%; min-width: 120px; border: 1px solid #94a3b8; }
+td input { padding: 8px; width: 100%; min-width: 100px; border: 1px solid #94a3b8; box-sizing: border-box; }
 
-/* Adjustments for Historical Data Table */
+/* Enforce wide scrolling ONLY for the historical database table */
 #dataTable { min-width: 1500px; } 
 
 @media (max-width: 768px) {
@@ -93,7 +93,8 @@ td input { padding: 6px; width: 100%; min-width: 120px; border: 1px solid #94a3b
     
     <div class="table-responsive">
       <table>
-        <thead><tr><th>Sl No.</th><th>Parameter</th><th>Unit</th><th>Limit</th><th>Result</th></tr></thead>
+        <!-- Removed Unit and Limit columns here to fit mobile screens -->
+        <thead><tr><th>Sl No.</th><th>Parameter</th><th>Result</th></tr></thead>
         <tbody id="tb"></tbody>
       </table>
     </div>
@@ -134,8 +135,10 @@ td input { padding: 6px; width: 100%; min-width: 120px; border: 1px solid #94a3b
 </div>
 
 <script>
+// IMPORTANT: Keep your specific deployment URL
 const API="https://script.google.com/macros/s/AKfycbz9vajh4LiyAZd0c5GpcVMd868JO_lQDlCBWQx7lAkDMpc7h0ubhAEbJTobKUusAVW_mA/exec";
 
+// The array still contains limits and units for the background Excel export process
 const p=[
 ["Colour","Hazen","5 Max"],["Odour","-","Agreeable"],["Taste","-","Agreeable"],["Turbidity","NTU","1 Max"],
 ["pH","-","6.5-8.5"],["TDS","mg/L","500 Max"],["Hardness","mg/L","200 Max"],["Calcium","mg/L","75 Max"],
@@ -143,15 +146,13 @@ const p=[
 ["Iron","mg/L","1 Max"],["Fluoride","mg/L","1 Max"],["Total Plate Count","CFU/ml","-"],
 ["Total Coliform","/100ml","Absent"],["E.Coli","/100ml","Absent"]];
 
-let globalRecords = []; // Store fetched data globally for Excel export
+let globalRecords = []; 
 
-// Generate input table
+// Generate input table: Rendering only 3 columns to save space
 p.forEach((a,i)=>{
   tb.innerHTML+=`<tr>
     <td><strong>${i+1}</strong></td>
     <td><strong>${a[0]}</strong></td>
-    <td>${a[1]}</td>
-    <td>${a[2]}</td>
     <td><input type="text" id="r${i}" placeholder="Enter result"></td>
   </tr>`;
 });
@@ -194,7 +195,6 @@ async function load(){
    if(globalRecords.length === 0){
      rec.innerHTML = "<tr><td colspan='21' style='text-align:center;'>No records found.</td></tr>";
    } else {
-     // Clone array to display newest first
      [...globalRecords].reverse().forEach(x => {
        let statusColor = x.status === "PASS" ? "green" : "red";
        rec.innerHTML+=`<tr>
@@ -207,43 +207,34 @@ async function load(){
        </tr>`;
      });
    }
-   showMessage("", ""); // Clear message
+   showMessage("", ""); 
  }catch(e){
    showMessage("Error loading data.", "red");
  }
 }
 
-// ---- TRUE MULTI-TAB EXCEL EXPORT ----
 function exportMultiTabExcel() {
   if (globalRecords.length === 0) {
     alert("No records to export. Please 'View Entered Data' first.");
     return;
   }
 
-  // Initialize a new Workbook
   let wb = XLSX.utils.book_new();
-  
-  // Get a list of unique locations from the data
   let uniqueLocations = [...new Set(globalRecords.map(r => r.location))];
 
   uniqueLocations.forEach(loc => {
-    // Filter records for this specific location
     let locData = globalRecords.filter(r => r.location === loc);
-    
-    // Prepare the worksheet data array
     let ws_data = [];
     
-    // Row 1: Main Headers (Parameters + Units)
+    // Limits and Units still pulled from background array 'p'
     let headers = ["Sample Date", "Year", "Quarter", "Status"];
     p.forEach(a => headers.push(`${a[0]} (${a[1]})`));
     ws_data.push(headers);
     
-    // Row 2: Limits Row
     let limitsRow = ["", "", "", "LIMITS:"];
     p.forEach(a => limitsRow.push(a[2]));
     ws_data.push(limitsRow);
     
-    // Rows 3+: Actual Historical Data
     locData.forEach(x => {
       ws_data.push([
         x.date, x.year, x.quarter, x.status,
@@ -252,17 +243,11 @@ function exportMultiTabExcel() {
       ]);
     });
 
-    // Convert array to worksheet
     let ws = XLSX.utils.aoa_to_sheet(ws_data);
-    
-    // Excel Tab names have a max limit of 31 chars and disallow certain symbols.
     let safeTabName = loc.replace(/[\\/?*[\]]/g, '').substring(0, 31);
-    
-    // Append the sheet to the workbook
     XLSX.utils.book_append_sheet(wb, ws, safeTabName);
   });
 
-  // Trigger the download
   XLSX.writeFile(wb, "Water_Quality_Database.xlsx");
 }
 
