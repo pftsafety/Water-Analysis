@@ -1,71 +1,183 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Water Quality Monitoring</title>
 <style>
-body{font-family:Arial,sans-serif;margin:0;background:#eef2f7}
-header{background:#1565c0;color:#fff;padding:16px;text-align:center}
-.container{max-width:1100px;margin:auto;padding:16px}
-.card{background:#fff;border-radius:10px;padding:15px;box-shadow:0 2px 6px rgba(0,0,0,.15);margin-bottom:15px}
+body{font-family:Arial;margin:0;background:#eef2f7}
+header{background:#1565c0;color:#fff;padding:15px;text-align:center}
+.wrap{max-width:1100px;margin:auto;padding:15px}
+.card{background:#fff;padding:15px;border-radius:8px;box-shadow:0 2px 5px #0002;margin-bottom:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-label{font-weight:bold;font-size:13px}
 input,select{width:100%;padding:8px}
-button{padding:10px 16px;background:#1565c0;color:#fff;border:none;border-radius:6px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
-th,td{border:1px solid #ccc;padding:6px}
+button{padding:10px 15px;background:#1565c0;color:#fff;border:0;border-radius:5px;cursor:pointer;margin-right:5px;margin-top:10px;}
+button:hover{background:#0d47a1}
+table{width:100%;border-collapse:collapse;margin-top:10px;}
+th,td{border:1px solid #ccc;padding:6px;text-align:left;}
 th{background:#1565c0;color:#fff}
+#msg{font-weight:bold;margin-left:10px;color:#d32f2f;}
+
+/* Print Styling: Hides the input form and only prints the saved records */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+  .card { box-shadow: none; padding: 0; }
+}
 </style>
 </head>
 <body>
-<header><h2>💧 Drinking Water Quality Monitoring</h2></header>
-<div class="container">
-<div class="card">
-<div class="grid">
-<div><label>Year</label><select id="year"><option>2024</option><option>2025</option><option selected>2026</option></select></div>
-<div><label>Quarter</label><select id="quarter">
-<option>Q1 (Jan - Mar)</option><option>Q2 (Apr - Jun)</option><option>Q3 (Jul - Sep)</option><option>Q4 (Oct - Dec)</option>
-</select></div>
-<div><label>Location</label><select id="location">
-<option>Incoming Water (KWA)</option><option>Overhead Tank</option><option>Reservoir Tank 1</option><option>Reservoir Tank 2</option>
-</select></div>
-<div><label>Sample Date</label><input type="date" id="sampleDate"></div>
-</div>
-<table><thead><tr><th>Sl</th><th>Parameter</th><th>Unit</th><th>Limit</th><th>Result</th></tr></thead><tbody id="tb"></tbody></table>
-<br><button onclick="saveRecord()">Save</button>
-<button onclick="loadData()">View Entered Data</button>
-<span id="msg"></span>
+
+<header class="no-print"><h2>💧 Water Quality Monitoring</h2></header>
+
+<div class="wrap">
+  <!-- Data Entry Section (Hidden during Print) -->
+  <div class="card no-print">
+    <div class="grid">
+      <div><label>Year</label><select id=y><option>2024</option><option>2025</option><option>2026</option></select></div>
+      <div>
+        <label>Quarter</label>
+        <select id=q>
+          <option>Q1 (Jan - Mar)</option>
+          <option>Q2 (Apr - Jun)</option>
+          <option>Q3 (Jul - Sep)</option>
+          <option>Q4 (Oct - Dec)</option>
+        </select>
+      </div>
+      <div>
+        <label>Location</label>
+        <select id=l>
+          <option>Incoming Water (KWA)</option>
+          <option>Overhead Tank</option>
+          <option>Reservoir Tank 1</option>
+          <option>Reservoir Tank 2</option>
+        </select>
+      </div>
+      <div><label>Sample Date</label><input type=date id=d></div>
+    </div>
+    
+    <table>
+      <thead><tr><th>Sl</th><th>Parameter</th><th>Unit</th><th>Limit</th><th>Result</th></tr></thead>
+      <tbody id=tb></tbody>
+    </table>
+    
+    <button onclick="save()">Save</button>
+    <button onclick="load()">View Entered Data</button>
+    <span id=msg></span>
+  </div>
+
+  <!-- Saved Records Section -->
+  <div class="card" id="recordsCard">
+    <h3>Saved Records</h3>
+    <div class="no-print" style="margin-bottom: 10px;">
+      <button onclick="printData()">Print Records</button>
+      <button onclick="exportExcel()">Save to Excel (CSV)</button>
+    </div>
+    <table>
+      <thead><tr><th>Date</th><th>Year</th><th>Quarter</th><th>Location</th><th>Status</th></tr></thead>
+      <tbody id=rec></tbody>
+    </table>
+  </div>
 </div>
 
-<div class="card">
-<h3>Saved Records</h3>
-<table><thead><tr><th>Date</th><th>Year</th><th>Quarter</th><th>Location</th><th>Status</th></tr></thead>
-<tbody id="records"></tbody></table>
-</div>
-</div>
 <script>
+// IMPORTANT: Ensure this API URL matches your LATEST Apps Script deployment
 const API="https://script.google.com/macros/s/AKfycbz9vajh4LiyAZd0c5GpcVMd868JO_lQDlCBWQx7lAkDMpc7h0ubhAEbJTobKUusAVW_mA/exec";
-const params=[
+
+const p=[
 ["Colour","Hazen","5 Max"],["Odour","-","Agreeable"],["Taste","-","Agreeable"],["Turbidity","NTU","1 Max"],
 ["pH","-","6.5-8.5"],["TDS","mg/L","500 Max"],["Hardness","mg/L","200 Max"],["Calcium","mg/L","75 Max"],
 ["Magnesium","mg/L","30 Max"],["Chloride","mg/L","250 Max"],["Alkalinity","mg/L","200 Max"],
 ["Iron","mg/L","1 Max"],["Fluoride","mg/L","1 Max"],["Total Plate Count","CFU/ml","-"],
 ["Total Coliform","/100ml","Absent"],["E.Coli","/100ml","Absent"]];
-params.forEach((p,i)=>tb.innerHTML+=`<tr><td>${i+1}</td><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td><td><input id="r${i}" value=""></td></tr>`);
-function saveRecord(){
- const data={date:sampleDate.value,year:year.value,quarter:quarter.value,location:location.value,
- results:params.map((p,i)=>({parameter:p[0],value:document.getElementById("r"+i).value}))};
- fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)})
- .then(r=>r.json()).then(_=>{msg.textContent=" ✔ Saved";loadData();})
- .catch(e=>msg.textContent="Error: "+e);
+
+// Generate input table
+p.forEach((a,i)=>tb.innerHTML+=`<tr><td>${i+1}</td><td>${a[0]}</td><td>${a[1]}</td><td>${a[2]}</td><td><input id=r${i}></td></tr>`);
+
+async function save(){
+ msg.textContent = "Saving...";
+ msg.style.color = "#1565c0";
+ const data={date:d.value,year:y.value,quarter:q.value,location:l.value,
+ results:p.map((a,i)=>({parameter:a[0],value:document.getElementById("r"+i).value}))};
+ 
+ try{
+   const r=await fetch(API,{method:"POST",body:JSON.stringify(data)});
+   const j=await r.json();
+   if(j.status==="success"){
+     msg.textContent="Saved successfully!";
+     msg.style.color = "green";
+     load(); // Refresh the table automatically
+   } else {
+     msg.textContent="Error: "+j.message;
+     msg.style.color = "red";
+   }
+ }catch(e){
+   msg.textContent="Network Error. Check console.";
+   msg.style.color = "red";
+   console.error(e);
+ }
 }
-function loadData(){
- fetch(API+"?action=getData").then(r=>r.json()).then(rows=>{
- records.innerHTML="";
- rows.forEach(r=>records.innerHTML+=`<tr><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[21]||"PASS"}</td></tr>`);
- });
+
+async function load(){
+ msg.textContent = "Loading records...";
+ msg.style.color = "#1565c0";
+ try{
+   const r=await fetch(API+"?action=getData");
+   const rows=await r.json();
+   rec.innerHTML="";
+   
+   if(rows.length === 0){
+     rec.innerHTML = "<tr><td colspan='5' style='text-align:center;'>No records found.</td></tr>";
+   } else {
+     rows.forEach(x => {
+       // Format the date properly for display
+       let displayDate = x.date ? new Date(x.date).toLocaleDateString() : "N/A";
+       rec.innerHTML+=`<tr><td>${displayDate}</td><td>${x.year}</td><td>${x.quarter}</td><td>${x.location}</td><td>${x.status}</td></tr>`;
+     });
+   }
+   msg.textContent = "";
+ }catch(e){
+   msg.textContent="Error loading data.";
+   msg.style.color = "red";
+   console.error(e);
+ }
 }
-window.onload=loadData;
+
+// Function to trigger the browser's print dialog
+function printData() {
+  window.print();
+}
+
+// Function to export the saved records table to a CSV file (Excel compatible)
+function exportExcel() {
+  let csv = [];
+  // Add headers
+  csv.push("Date,Year,Quarter,Location,Status");
+  
+  let rows = document.querySelectorAll("#rec tr");
+  for (let i = 0; i < rows.length; i++) {
+    let row = [], cols = rows[i].querySelectorAll("td, th");
+    for (let j = 0; j < cols.length; j++) {
+       // Clean up inner text to avoid CSV breaks
+       let data = cols[j].innerText.replace(/(\r\n|\n|\r)/gm, "").replace(/,/g, ""); 
+       row.push(data);
+    }
+    csv.push(row.join(","));
+  }
+  
+  // Create and trigger download
+  let csvFile = new Blob([csv.join("\n")], {type: "text/csv"});
+  let downloadLink = document.createElement("a");
+  downloadLink.download = "Water_Quality_Records.csv";
+  downloadLink.href = window.URL.createObjectURL(csvFile);
+  downloadLink.style.display = "none";
+  document.body.appendChild(downloadLink);
+  downloadLink.click();
+  document.body.removeChild(downloadLink);
+}
+
+// Load data on page start
+load();
 </script>
-</body></html>
+</body>
+</html>
