@@ -1,138 +1,71 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Water Quality Monitoring</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#eef3f8}
-header{background:#0b6efd;color:#fff;padding:16px;text-align:center}
-.container{max-width:1200px;margin:auto;padding:15px}
-.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:15px}
-.menu button{padding:12px;border:none;border-radius:8px;background:#0b6efd;color:#fff;cursor:pointer}
-.card{display:none;background:#fff;padding:15px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
-.card.active{display:block}
+body{font-family:Arial,sans-serif;margin:0;background:#eef2f7}
+header{background:#1565c0;color:#fff;padding:16px;text-align:center}
+.container{max-width:1100px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:10px;padding:15px;box-shadow:0 2px 6px rgba(0,0,0,.15);margin-bottom:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 label{font-weight:bold;font-size:13px}
 input,select{width:100%;padding:8px}
-table{width:100%;border-collapse:collapse;margin-top:15px;font-size:13px}
+button{padding:10px 16px;background:#1565c0;color:#fff;border:none;border-radius:6px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
 th,td{border:1px solid #ccc;padding:6px}
-th{background:#0b6efd;color:#fff}
-@media(max-width:700px){table{font-size:11px}}
+th{background:#1565c0;color:#fff}
 </style>
 </head>
 <body>
-<header>
-<h2>💧 Drinking Water Quality Monitoring</h2>
-<div>Quarterly Monitoring Register</div>
-</header>
-
+<header><h2>💧 Drinking Water Quality Monitoring</h2></header>
 <div class="container">
-
-<div class="menu">
-<button onclick="show('entry')">➕ New Entry</button>
-<button onclick="show('view')">📋 View Entered Data</button>
-<button onclick="window.print()">🖨 Print</button>
-</div>
-
-<div id="entry" class="card active">
-<h3>New Entry</h3>
+<div class="card">
 <div class="grid">
-<div><label>Year</label>
-<select id="year"><option>2024</option><option>2025</option><option>2026</option></select></div>
-
-<div><label>Quarter</label>
-<select id="quarter">
-<option>Q1 (Jan - Mar)</option>
-<option>Q2 (Apr - Jun)</option>
-<option>Q3 (Jul - Sep)</option>
-<option>Q4 (Oct - Dec)</option>
+<div><label>Year</label><select id="year"><option>2024</option><option>2025</option><option selected>2026</option></select></div>
+<div><label>Quarter</label><select id="quarter">
+<option>Q1 (Jan - Mar)</option><option>Q2 (Apr - Jun)</option><option>Q3 (Jul - Sep)</option><option>Q4 (Oct - Dec)</option>
 </select></div>
-
-<div><label>Location</label>
-<select id="location">
-<option>Incoming Water (KWA)</option>
-<option>Overhead Tank</option>
-<option>Reservoir Tank 1</option>
-<option>Reservoir Tank 2</option>
+<div><label>Location</label><select id="location">
+<option>Incoming Water (KWA)</option><option>Overhead Tank</option><option>Reservoir Tank 1</option><option>Reservoir Tank 2</option>
 </select></div>
-
 <div><label>Sample Date</label><input type="date" id="sampleDate"></div>
 </div>
-
-<table>
-<thead><tr><th>Sl</th><th>Parameter</th><th>Unit</th><th>Limit</th><th>Result</th></tr></thead>
-<tbody id="tbody"></tbody>
-</table>
-<br>
-<button onclick="save()">Save Record</button>
-<span id="status"></span>
+<table><thead><tr><th>Sl</th><th>Parameter</th><th>Unit</th><th>Limit</th><th>Result</th></tr></thead><tbody id="tb"></tbody></table>
+<br><button onclick="saveRecord()">Save</button>
+<button onclick="loadData()">View Entered Data</button>
+<span id="msg"></span>
 </div>
 
-<div id="view" class="card">
-<h3>View Entered Data</h3>
-
-<div class="grid">
-<div><label>Year</label>
-<select id="fy"><option value="">All</option><option>2024</option><option>2025</option><option>2026</option></select></div>
-<div><label>Quarter</label>
-<select id="fq">
-<option value="">All</option>
-<option>Q1 (Jan - Mar)</option>
-<option>Q2 (Apr - Jun)</option>
-<option>Q3 (Jul - Sep)</option>
-<option>Q4 (Oct - Dec)</option>
-</select></div>
-<div><label>Location</label>
-<select id="fl">
-<option value="">All</option>
-<option>Incoming Water (KWA)</option>
-<option>Overhead Tank</option>
-<option>Reservoir Tank 1</option>
-<option>Reservoir Tank 2</option>
-</select></div>
-<div><label>&nbsp;</label><button onclick="filterData()">Search</button></div>
+<div class="card">
+<h3>Saved Records</h3>
+<table><thead><tr><th>Date</th><th>Year</th><th>Quarter</th><th>Location</th><th>Status</th></tr></thead>
+<tbody id="records"></tbody></table>
 </div>
-
-<table>
-<thead><tr><th>Date</th><th>Year</th><th>Quarter</th><th>Location</th><th>Status</th></tr></thead>
-<tbody id="records"></tbody>
-</table>
 </div>
-
-</div>
-
 <script>
+const API="https://script.google.com/macros/s/AKfycbz9vajh4LiyAZd0c5GpcVMd868JO_lQDlCBWQx7lAkDMpc7h0ubhAEbJTobKUusAVW_mA/exec";
 const params=[
 ["Colour","Hazen","5 Max"],["Odour","-","Agreeable"],["Taste","-","Agreeable"],["Turbidity","NTU","1 Max"],
 ["pH","-","6.5-8.5"],["TDS","mg/L","500 Max"],["Hardness","mg/L","200 Max"],["Calcium","mg/L","75 Max"],
 ["Magnesium","mg/L","30 Max"],["Chloride","mg/L","250 Max"],["Alkalinity","mg/L","200 Max"],
 ["Iron","mg/L","1 Max"],["Fluoride","mg/L","1 Max"],["Total Plate Count","CFU/ml","-"],
-["Total Coliform","/100ml","Absent"],["E.Coli","/100ml","Absent"]
-];
-params.forEach((p,i)=>{
-tbody.innerHTML+=`<tr><td>${i+1}</td><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td><td><input id='r${i}'></td></tr>`;
-});
-let data=[];
-function show(id){
-document.querySelectorAll('.card').forEach(c=>c.classList.remove('active'));
-document.getElementById(id).classList.add('active');
+["Total Coliform","/100ml","Absent"],["E.Coli","/100ml","Absent"]];
+params.forEach((p,i)=>tb.innerHTML+=`<tr><td>${i+1}</td><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td><td><input id="r${i}" value=""></td></tr>`);
+function saveRecord(){
+ const data={date:sampleDate.value,year:year.value,quarter:quarter.value,location:location.value,
+ results:params.map((p,i)=>({parameter:p[0],value:document.getElementById("r"+i).value}))};
+ fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)})
+ .then(r=>r.json()).then(_=>{msg.textContent=" ✔ Saved";loadData();})
+ .catch(e=>msg.textContent="Error: "+e);
 }
-function save(){
-let rec={date:sampleDate.value,year:year.value,quarter:quarter.value,location:location.value,status:"PASS"};
-rec.results=params.map((p,i)=>({parameter:p[0],value:document.getElementById('r'+i).value}));
-data.push(rec);
-status.innerHTML=" ✔ Saved locally (connect Apps Script to store in Google Sheets)";
-filterData();
+function loadData(){
+ fetch(API+"?action=getData").then(r=>r.json()).then(rows=>{
+ records.innerHTML="";
+ rows.forEach(r=>records.innerHTML+=`<tr><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[21]||"PASS"}</td></tr>`);
+ });
 }
-function filterData(){
-records.innerHTML="";
-data.filter(d=>(!fy.value||d.year==fy.value)&&(!fq.value||d.quarter==fq.value)&&(!fl.value||d.location==fl.value))
-.forEach(d=>{
-records.innerHTML+=`<tr><td>${d.date}</td><td>${d.year}</td><td>${d.quarter}</td><td>${d.location}</td><td>${d.status}</td></tr>`;
-});
-}
-// Replace save() with fetch() to your Google Apps Script Web App URL for permanent storage.
+window.onload=loadData;
 </script>
-</body>
-</html>
+</body></html>
