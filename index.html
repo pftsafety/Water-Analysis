@@ -2,27 +2,53 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Water Quality Monitoring</title>
 <style>
-body{font-family:Arial;margin:0;background:#eef2f7}
-header{background:#1565c0;color:#fff;padding:15px;text-align:center}
-.wrap{max-width:1100px;margin:auto;padding:15px}
-.card{background:#fff;padding:15px;border-radius:8px;box-shadow:0 2px 5px #0002;margin-bottom:15px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-input,select{width:100%;padding:8px}
-button{padding:10px 15px;background:#1565c0;color:#fff;border:0;border-radius:5px;cursor:pointer;margin-right:5px;margin-top:10px;}
-button:hover{background:#0d47a1}
-table{width:100%;border-collapse:collapse;margin-top:10px;}
-th,td{border:1px solid #ccc;padding:6px;text-align:left;}
-th{background:#1565c0;color:#fff}
-#msg{font-weight:bold;margin-left:10px;color:#d32f2f;}
+/* Base Styles */
+body { font-family: Arial, sans-serif; margin: 0; background: #eef2f7; }
+header { background: #1565c0; color: #fff; padding: 15px; text-align: center; }
+header h2 { margin: 0; font-size: 1.5rem; }
+.wrap { max-width: 1100px; margin: auto; padding: 15px; box-sizing: border-box; }
+.card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px #0002; margin-bottom: 20px; }
 
-/* Print Styling: Hides the input form and only prints the saved records */
+/* Grid for Inputs */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; }
+.grid label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; font-size: 0.9rem; }
+
+/* Inputs and Buttons */
+input, select { width: 100%; padding: 12px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 1rem; }
+input:focus, select:focus { outline: none; border-color: #1565c0; }
+button { padding: 12px 15px; background: #1565c0; color: #fff; border: 0; border-radius: 5px; cursor: pointer; margin-top: 10px; font-size: 1rem; font-weight: bold; transition: background 0.3s; }
+button:hover { background: #0d47a1; }
+.btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; }
+#msg { font-weight: bold; margin-left: 10px; display: inline-block; margin-top: 15px; }
+
+/* Responsive Tables */
+.table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 10px; border: 1px solid #ddd; border-radius: 4px; }
+table { width: 100%; border-collapse: collapse; min-width: 600px; /* Ensures table doesn't crush on mobile */ }
+th, td { border: 1px solid #ccc; padding: 10px; text-align: left; font-size: 0.9rem; }
+th { background: #1565c0; color: #fff; position: sticky; top: 0; }
+td input { padding: 8px; font-size: 0.9rem; }
+
+/* Mobile Specific Adjustments */
+@media (max-width: 768px) {
+  .wrap { padding: 10px; }
+  .card { padding: 15px; }
+  .grid { grid-template-columns: 1fr; gap: 10px; }
+  .btn-group { flex-direction: column; }
+  button { width: 100%; margin: 0; }
+  #msg { margin-left: 0; display: block; text-align: center; }
+}
+
+/* Print Styling */
 @media print {
   .no-print { display: none !important; }
   body { background: #fff; }
-  .card { box-shadow: none; padding: 0; }
+  .wrap { padding: 0; max-width: 100%; }
+  .card { box-shadow: none; padding: 0; margin: 0; }
+  .table-responsive { overflow-x: visible; border: none; }
+  table { min-width: 100%; }
 }
 </style>
 </head>
@@ -34,7 +60,10 @@ th{background:#1565c0;color:#fff}
   <!-- Data Entry Section (Hidden during Print) -->
   <div class="card no-print">
     <div class="grid">
-      <div><label>Year</label><select id=y><option>2024</option><option>2025</option><option>2026</option></select></div>
+      <div>
+        <label>Year</label>
+        <select id=y><option>2024</option><option>2025</option><option>2026</option></select>
+      </div>
       <div>
         <label>Quarter</label>
         <select id=q>
@@ -53,30 +82,40 @@ th{background:#1565c0;color:#fff}
           <option>Reservoir Tank 2</option>
         </select>
       </div>
-      <div><label>Sample Date</label><input type=date id=d></div>
+      <div>
+        <label>Sample Date</label>
+        <input type=date id=d required>
+      </div>
     </div>
     
-    <table>
-      <thead><tr><th>Sl</th><th>Parameter</th><th>Unit</th><th>Limit</th><th>Result</th></tr></thead>
-      <tbody id=tb></tbody>
-    </table>
+    <div class="table-responsive">
+      <table>
+        <thead><tr><th>Sl</th><th>Parameter</th><th>Unit</th><th>Limit</th><th>Result</th></tr></thead>
+        <tbody id=tb></tbody>
+      </table>
+    </div>
     
-    <button onclick="save()">Save</button>
-    <button onclick="load()">View Entered Data</button>
+    <div class="btn-group">
+      <button onclick="save()">Save</button>
+      <button onclick="load()">View Entered Data</button>
+    </div>
     <span id=msg></span>
   </div>
 
   <!-- Saved Records Section -->
   <div class="card" id="recordsCard">
     <h3>Saved Records</h3>
-    <div class="no-print" style="margin-bottom: 10px;">
+    <div class="btn-group no-print" style="margin-bottom: 15px;">
       <button onclick="printData()">Print Records</button>
       <button onclick="exportExcel()">Save to Excel (CSV)</button>
     </div>
-    <table>
-      <thead><tr><th>Date</th><th>Year</th><th>Quarter</th><th>Location</th><th>Status</th></tr></thead>
-      <tbody id=rec></tbody>
-    </table>
+    
+    <div class="table-responsive">
+      <table>
+        <thead><tr><th>Date</th><th>Year</th><th>Quarter</th><th>Location</th><th>Status</th></tr></thead>
+        <tbody id=rec></tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -92,11 +131,17 @@ const p=[
 ["Total Coliform","/100ml","Absent"],["E.Coli","/100ml","Absent"]];
 
 // Generate input table
-p.forEach((a,i)=>tb.innerHTML+=`<tr><td>${i+1}</td><td>${a[0]}</td><td>${a[1]}</td><td>${a[2]}</td><td><input id=r${i}></td></tr>`);
+p.forEach((a,i)=>tb.innerHTML+=`<tr><td>${i+1}</td><td>${a[0]}</td><td>${a[1]}</td><td>${a[2]}</td><td><input type="text" id=r${i}></td></tr>`);
 
 async function save(){
+ if(!d.value) {
+   msg.textContent="Please select a Sample Date.";
+   msg.style.color = "#d32f2f";
+   return;
+ }
  msg.textContent = "Saving...";
  msg.style.color = "#1565c0";
+ 
  const data={date:d.value,year:y.value,quarter:q.value,location:l.value,
  results:p.map((a,i)=>({parameter:a[0],value:document.getElementById("r"+i).value}))};
  
@@ -106,14 +151,16 @@ async function save(){
    if(j.status==="success"){
      msg.textContent="Saved successfully!";
      msg.style.color = "green";
+     // Clear inputs
+     p.forEach((a,i)=>document.getElementById("r"+i).value = "");
      load(); // Refresh the table automatically
    } else {
      msg.textContent="Error: "+j.message;
-     msg.style.color = "red";
+     msg.style.color = "#d32f2f";
    }
  }catch(e){
    msg.textContent="Network Error. Check console.";
-   msg.style.color = "red";
+   msg.style.color = "#d32f2f";
    console.error(e);
  }
 }
@@ -129,16 +176,17 @@ async function load(){
    if(rows.length === 0){
      rec.innerHTML = "<tr><td colspan='5' style='text-align:center;'>No records found.</td></tr>";
    } else {
-     rows.forEach(x => {
-       // Format the date properly for display
+     // Reverse rows to show newest first
+     rows.reverse().forEach(x => {
        let displayDate = x.date ? new Date(x.date).toLocaleDateString() : "N/A";
-       rec.innerHTML+=`<tr><td>${displayDate}</td><td>${x.year}</td><td>${x.quarter}</td><td>${x.location}</td><td>${x.status}</td></tr>`;
+       let statusColor = x.status === "PASS" ? "green" : "#d32f2f";
+       rec.innerHTML+=`<tr><td>${displayDate}</td><td>${x.year}</td><td>${x.quarter}</td><td>${x.location}</td><td style="color:${statusColor};font-weight:bold;">${x.status}</td></tr>`;
      });
    }
    msg.textContent = "";
  }catch(e){
    msg.textContent="Error loading data.";
-   msg.style.color = "red";
+   msg.style.color = "#d32f2f";
    console.error(e);
  }
 }
@@ -151,21 +199,18 @@ function printData() {
 // Function to export the saved records table to a CSV file (Excel compatible)
 function exportExcel() {
   let csv = [];
-  // Add headers
-  csv.push("Date,Year,Quarter,Location,Status");
+  csv.push("Date,Year,Quarter,Location,Status"); // Headers
   
   let rows = document.querySelectorAll("#rec tr");
   for (let i = 0; i < rows.length; i++) {
     let row = [], cols = rows[i].querySelectorAll("td, th");
     for (let j = 0; j < cols.length; j++) {
-       // Clean up inner text to avoid CSV breaks
-       let data = cols[j].innerText.replace(/(\r\n|\n|\r)/gm, "").replace(/,/g, ""); 
+       let data = cols[j].innerText.replace(/(\r\n|\n|\r)/gm, "").replace(/,/g, " "); 
        row.push(data);
     }
-    csv.push(row.join(","));
+    if(row.length > 0) csv.push(row.join(","));
   }
   
-  // Create and trigger download
   let csvFile = new Blob([csv.join("\n")], {type: "text/csv"});
   let downloadLink = document.createElement("a");
   downloadLink.download = "Water_Quality_Records.csv";
